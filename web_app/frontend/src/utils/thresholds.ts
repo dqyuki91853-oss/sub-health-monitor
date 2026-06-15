@@ -1,0 +1,137 @@
+// 阈值表 — 严格来自 Cursor_Web_Prompt.md §4
+import type { ThresholdDef } from '../types/health';
+
+export const THRESHOLDS: Record<string, ThresholdDef> = {
+  RestingHeartRate: {
+    name: '静息心率', unit: 'bpm', reliability: 'green',
+    normal: '60-80 bpm',
+    yellow: { condition: '>80 bpm 持续', threshold: 80, risk: '全因死亡 HR 1.43 vs <65', evidence: '🏥 强' },
+    orange: { condition: '+5 bpm 长期上升', delta: 5, risk: '全因死亡 +12%', evidence: '🏥 强' },
+    red: { condition: '+10 bpm 急性', threshold: 90, risk: '感染前驱/炎症', evidence: '📊 中等' },
+    ref: 'Gothenburg 21年队列 n=1,798; ARIC n=15,680',
+  },
+  HeartRateVariabilitySDNN: {
+    name: 'HRV (SDNN)', unit: 'ms', reliability: 'yellow',
+    normal: '>100 ms 保护性（24h）',
+    yellow: { condition: '50-100 ms（24h）', threshold: [50, 100], risk: '中等 CV 风险', evidence: '📊 中等' },
+    orange: { condition: '<50 ms（24h）', threshold: 50, risk: '心血管高危 ~5x', evidence: '🏥 强' },
+    red: { condition: '纵向下降>20%个人基线', delta_pct: -20, risk: '自主神经功能减退', evidence: '💡 启发式' },
+    ref: 'Task Force 1996; 2024 心衰 Meta ES=1.75',
+    aw_note: 'AW 为短时程 PRV 非真正 24h HRV，推荐看趋势不看守值',
+  },
+  OxygenSaturation: {
+    name: 'SpO₂', unit: '%', reliability: 'yellow',
+    normal: '95-100%',
+    yellow: { condition: '90-94%', threshold: [90, 94], risk: '轻度低氧，CV 风险升高', evidence: '🏥 强' },
+    orange: { condition: '85-89%', threshold: [85, 89], risk: '中度低氧，死亡风险升高', evidence: '🏥 强' },
+    red: { condition: '<85% 或持续<90%', threshold: 85, risk: '重度低氧/急性呼吸衰竭', evidence: '🏥 强' },
+    ref: 'AASM 2023; BTS 氧疗指南 2017',
+    aw_note: '低 SpO₂ 区 (<90%) AW 偏差约 5%，离群值可达 15%',
+  },
+  VO2Max: {
+    name: 'VO₂max', unit: 'mL/min/kg', reliability: 'yellow',
+    normal: '≥36（45岁男）',
+    orange: { condition: '<15（~20x 死亡风险）', threshold: 15, risk: '最高死亡风险 ~20x', evidence: '🏥 强' },
+    red: { condition: '下降 ≥1 MET', delta: -3.5, risk: '死亡风险显著上升', evidence: '📊 中等' },
+    ref: 'Borghi-Silva 2024; 每+1MET→死亡-14% (42项荟萃,380万)',
+    aw_note: 'AW 系统性低估 4-8.5 mL/kg/min (ICC 0.47, MAPE 13-16%)',
+  },
+  StepCount: {
+    name: '日均步数', unit: '步/天', reliability: 'green',
+    normal: '≥8,000-10,000（<60岁）',
+    yellow: { condition: '<5,000', threshold: 5000, risk: '活动不足', evidence: '🏥 强' },
+    orange: { condition: '<3,143', threshold: 3143, risk: '全因死亡显著性降低的最低门槛', evidence: '🏥 强' },
+    red: { condition: '<2,000', threshold: 2000, risk: '严重缺乏活动', evidence: '🏥 强' },
+    ref: '2024 伞形综述 11篇系统综述; Paluch 2022 Lancet n=47,471',
+  },
+  HeartRateRecoveryOneMinute: {
+    name: '心率恢复 1min', unit: 'bpm 下降', reliability: 'green',
+    normal: '≥12 bpm',
+    orange: { condition: '<12 bpm', threshold: 12, risk: '全因死亡 ~4x', evidence: '🏥 强' },
+    red: { condition: '<8 bpm', threshold: 8, risk: '极高 CV 死亡风险', evidence: '🏥 强' },
+    ref: 'Cole NEJM 1999 n=2,428; Nishime JAMA 2000 n=9,454',
+    aw_note: '阈值来自临床标准化试验，AW 被动自动测量未标准化',
+  },
+  AppleSleepingWristTemperature: {
+    name: '手腕温度', unit: '°C 偏移', reliability: 'yellow',
+    normal: '<0.3°C 波动',
+    yellow: { condition: '≥0.3°C 持续≥3天', threshold: 0.3, risk: '排卵/炎症可能', evidence: '📊 中等' },
+    orange: { condition: '昼夜振幅降低 1.8°C', delta: -1.8, risk: 'NAFLD HR 1.91, T2D HR 1.69', evidence: '🏥 强' },
+    red: { condition: '≥0.5°C 持续≥5天', threshold: 0.5, risk: '感染信号', evidence: '📊 中等' },
+    ref: 'UK Biobank PheWAS n>62,000-91,000',
+  },
+  WalkingHeartRateAverage: {
+    name: '步行平均心率', unit: 'bpm', reliability: 'green',
+    normal: '90-115（45岁男）',
+    yellow: { condition: '>120 bpm', threshold: 120, risk: '心血管储备下降', evidence: '💡 启发式' },
+    orange: { condition: '>130 bpm', threshold: 130, risk: '显著异常', evidence: '📊 中等' },
+    ref: 'Apple Watch walking HR aggregation',
+  },
+  ActiveEnergyBurned: {
+    name: '活动能量', unit: 'kcal/天', reliability: 'green',
+    normal: '≥300 kcal',
+    yellow: { condition: '<200 kcal', threshold: 200, risk: '活动不足', evidence: '💡 启发式' },
+    orange: { condition: '<100 kcal', threshold: 100, risk: '严重静坐', evidence: '📊 中等' },
+    ref: 'WHO 2020: ≥150分钟/周中等强度→死亡-31%',
+  },
+  RespiratoryRate: {
+    name: '睡眠呼吸频率', unit: 'bpm', reliability: 'red', normal: '12-20 bpm',
+    yellow: { condition: '≥21 bpm', threshold: 21, risk: '轻度呼吸急促', evidence: '💡 启发式' },
+    orange: { condition: '≥25 bpm', threshold: 25, risk: '呼吸窘迫可能', evidence: '📊 中等' },
+    ref: 'AASM 指南', aw_note: '3 项 2024 独立研究无可用连续 RR 数据',
+  },
+  EnvironmentalAudioExposure: {
+    name: '环境噪音', unit: 'dB', reliability: 'red', normal: '<50 dB',
+    yellow: { condition: '≥53 dB Lden', threshold: 53, risk: 'MI 风险 ~1.06/10dB', evidence: '🏥 强' },
+    orange: { condition: '≥80 dB(A)', threshold: 80, risk: '即时听力保护', evidence: '🏥 强' },
+    ref: 'WHO 2018 欧洲噪声指南; Münzel 2021 Nat Rev Cardiol',
+  },
+  AppleWalkingSteadiness: {
+    name: '步行稳定性', unit: '%', reliability: 'yellow', normal: '>0.8',
+    yellow: { condition: '<0.8', threshold: 0.8, risk: '跌倒风险（65+）', evidence: '📊 中等' },
+    ref: 'iPhone motion sensors; ICC 0.47-0.64',
+  },
+  TimeInDaylight: {
+    name: '日照时间', unit: '分钟/天', reliability: 'green', normal: '≥30 分钟',
+    yellow: { condition: '<15 分钟', threshold: 15, risk: '维生素D/昼夜节律', evidence: '💡 启发式' },
+    ref: 'Apple Watch ambient light sensor',
+  },
+  SleepHours: {
+    name: '总睡眠时间', unit: '小时', reliability: 'yellow',
+    normal: '7-8 小时（最低全因死亡率）',
+    yellow: { condition: '<6 小时（长期）', threshold: 6, risk: '全因死亡率升高 HR 1.12-1.30', evidence: '🏥 强' },
+    orange: { condition: '>9 小时（长期）', threshold: 9, risk: 'U 形关系 HR 1.30+，慢性病标志', evidence: '🏥 强' },
+    ref: '多个大型荟萃分析：Cappuccio 2010; Yin 2017',
+  },
+  DeepSleepPercent: {
+    name: '深睡比例', unit: '%', reliability: 'yellow',
+    normal: '15-23%（健康成人）',
+    yellow: { condition: '<15%（<65岁持续）', threshold: 15, risk: '低于正常底线，可能提示抑郁/睡眠呼吸暂停', evidence: '💡 启发式' },
+    ref: 'AASM 指南',
+    aw_note: 'AW 深睡平均低估约 43 分钟，浅睡高估约 45 分钟，推荐追踪月度变化趋势',
+  },
+  SleepEfficiency: {
+    name: '睡眠效率', unit: '%', reliability: 'yellow',
+    normal: '≥85%',
+    yellow: { condition: '<85%（长期）', threshold: 85, risk: '碎片化睡眠，与炎症/CV风险相关', evidence: '📊 中等' },
+    ref: 'AASM 共识',
+  },
+  REMPercent: {
+    name: 'REM 比例', unit: '%', reliability: 'yellow',
+    normal: '20-25%（健康成人）',
+    yellow: { condition: '<20%', threshold: 20, risk: 'REM 不足，可能影响记忆巩固', evidence: '🏥 强' },
+    ref: 'AASM 指南',
+  },
+  AFibECG: {
+    name: 'ECG 房颤', unit: '判读', reliability: 'green',
+    normal: '窦性心律',
+    yellow: { condition: 'PPG 被动通知', risk: '灵敏度仅 21.4% — 不可用作筛查', evidence: '🏥 强' },
+    orange: { condition: 'ECG 判读"房颤"', risk: '汇总灵敏度 94.8%, 特异度 95.0%', evidence: '🏥 强' },
+    ref: '2024 JACC: Advances Meta 分析（11项研究，n=4,241-13,940）',
+    aw_note: 'PPG 被动心律通知灵敏度仅 21.4%，可漏诊 4/5 房颤。手动手动 ECG 可靠。',
+  },
+};
+
+export const RELIABILITY_LABEL: Record<string, string> = {
+  green: '🟢 单次测量可靠', yellow: '🟡 仅趋势可靠', red: '🔴 不可用于决策',
+};
